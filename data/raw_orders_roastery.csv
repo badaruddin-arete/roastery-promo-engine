@@ -1,0 +1,26 @@
+order_id,customer_name,customer_type,weight_kg,zone,is_same_day
+KNR-2611-001,Kedai Kopi Lereng Merapi,Kafe,25,0,1
+KNR-2611-002,Rina Kusumawati,Retail,5,0,1
+KNR-2611-003,Ruang Seduh Bintaro,Kafe,12,1,0
+KNR-2611-004,Kopi Rimba Jambi,Kafe,24,2,0
+KNR-2611-005,Budi Santoso,Retail,5,1,0
+KNR-2611-006,Warkop Pojok Cikini,Kafe,5,1,1
+KNR-2611-007,Kedai Kopi Lembah Baliem,Kafe,-5,0,1
+KNR-2611-008,Kopi Sudut Braga,Kafe,30,1,0
+KNR-2611-009,Dewi Lestari Putri,Retail,8,0,0
+KNR-2611-010,Kedai Ombak Senggigi,Kafe,35,2,1
+KNR-2611-011,Agus Prasetyo,Retail,2,0,0
+KNR-2611-012,Seduh Pagi Coffee,Kafe,6,0,1
+KNR-2611-013,Putu Ayu Maharani,Retail,10,2,1
+KNR-2611-014,Andi Saputra,Retail,4,9,0
+KNR-2611-015,Kedai Gayo Tebet,Kafe,20,0,0
+KNR-2611-016,Siti Nurhaliza Rahma,Retail,15,0,0
+KNR-2611-017,Rumah Kopi Tepian Mahakam,Kafe,20,2,0
+KNR-2611-018,Titik Temu Kopi Malang,Kafe,19,2,1
+KNR-2611-019,Fajar Nugroho,Retail,7,1,0
+KNR-2611-020,Kopi Seberang Pulau,,12,1,0
+KNR-2611-021,Kopi Kampung Lawas,Kafe,22,1,1
+KNR-2611-022,Hendra Wijaya,Retail,6,0,1
+KNR-2611-023,Dapur Kopi Ampera,Kafe,28,2,0
+KNR-2611-024,Kedai Kopi Senja Cirebon,Kafe,10,0,0
+KNR-2611-025,Nur Aini Lubis,Retail,3,2,1
