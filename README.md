@@ -232,10 +232,7 @@ dispatch_rank,order_id,customer_name,customer_type,weight_kg,zone,is_same_day,ru
 
 | Screenshot | What it shows |
 | :--- | :--- |
-| ![Validation log](docs/screenshots/01_validation_log.png) | Three corrupted rows detected and skipped, batch continues |
-| ![Dispatch summary](docs/screenshots/02_dispatch_summary.png) | Orders ranked by priority score with the 150 kg cut-off |
-| ![Order search](docs/screenshots/03_order_search.png) | Audit view for one `order_id`: rule applied, price breakdown, status |
-| ![Unit tests](docs/screenshots/04_unit_tests.png) | Test suite passing |
+| ![Terminal Execution Output](docs/terminal_run.png) | CLI execution output showing validation, rule evaluation, and dispatch ranking |
 
 ---
 
