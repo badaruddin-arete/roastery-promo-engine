@@ -9,7 +9,8 @@
 
 | | |
 | :--- | :--- |
-| **Role** | Business & Systems Analyst |
+| **Project type** | Independent portfolio project (self-directed) |
+| **Skills demonstrated** | Business requirement analysis, decision table design, algorithm design in Python (2D array, struct, sorting, searching, file processing) |
 | **Domain** | Digital Business & Operations Management |
 | **Tech stack** | Python standard library (`csv`, `dataclasses`, `typing`), CSV batch I/O, Mermaid.js |
 | **Context** | Simulated business case with a synthetic dataset (*Kopi Nusantara Roastery*) |
@@ -287,5 +288,7 @@ roastery-promo-engine/
 
 ## Author
 
-**Badarrr** · Business & Systems Analyst
+**M. Badaruddin**  
+Independent portfolio project, built to apply the *Fundamental Algoritma* course by Coding Studio (certificate issued 15 November 2026, [verify](https://member.codingstudio.id/certificate/D6Y2KMRFUR)).
+
 Case study: [Notion](https://app.notion.com/p/42995901f6718072975cf2d266ec4fc2)

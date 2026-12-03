@@ -9,3 +9,6 @@ venv/
 Thumbs.db
 output/*.csv
 !output/.gitkeep
+
+# Working notes, not part of the repository
+docs/infographic_script.md
