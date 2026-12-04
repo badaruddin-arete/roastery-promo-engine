@@ -1,6 +1,6 @@
 # Roastery Promo & Dispatch Engine
 
-**Translating SME business rules into an auditable, algorithmic pricing and dispatch engine.**
+**A Python batch engine that turns a roastery's pricing SOP into six explicit rules, a priority score and a 150 kg daily dispatch plan.**
 
 ![Python](https://img.shields.io/badge/Python-3.8%2B-3776AB?logo=python&logoColor=white)
 ![Dependencies](https://img.shields.io/badge/dependencies-none-2E7D32)
@@ -14,7 +14,7 @@
 | **Domain** | Digital Business & Operations Management |
 | **Tech stack** | Python standard library (`csv`, `dataclasses`, `typing`), CSV batch I/O, Mermaid.js |
 | **Context** | Simulated business case with a synthetic dataset (*Kopi Nusantara Roastery*) |
-| **Case study** | [Full write-up on Notion](https://app.notion.com/p/42995901f6718072975cf2d266ec4fc2) |
+| **Case study** | [Full write-up on Notion](https://salt-pisces-192.notion.site/Case-Study-Translating-SME-Business-Rules-into-an-Algorithmic-Promo-Dispatch-Engine-42995901f6718072975cf2d266ec4fc2) |
 
 > All prices, shipping rates and capacity limits are design parameters for a simulated case, not operational data from a real company.
 
@@ -24,10 +24,10 @@
 
 | Metric | Outcome |
 | :--- | :--- |
-| **100% margin protection** | No order can combine a wholesale discount with full free shipping to out-of-province destinations. Every promo is checked against the shipping matrix. |
-| **150 kg/day automated capacity allocation** | On the sample batch, 12 orders fill exactly 150 of 150 kg (100% utilisation); 10 orders (167 kg) move to backlog. |
-| **6-rule business engine** | Rules R1 to R6 cover every combination of customer segment, order weight and delivery zone, verified by 23 unit tests. |
-| **Resilient batch** | 3 corrupted POS rows out of 25 are logged and skipped; the remaining 22 orders process without a runtime error. |
+| **0 out-of-province orders with full free shipping** | R2 caps the Zone 2 subsidy at 50% and R5 gives retail no free shipping outside Zone 0. Every promo is checked against the shipping matrix. |
+| **150 kg/day capacity allocation** | On the sample batch, 12 orders fill exactly 150 of 150 kg (100% utilisation). 10 orders (167 kg) move to backlog. |
+| **6-rule business engine** | Rules R1 to R6 cover every combination of customer segment, order weight and delivery zone. 23 unit tests verify them. |
+| **Bad-row handling** | 3 corrupted POS rows out of 25 are logged and skipped; the other 22 orders process without a runtime error. |
 
 ---
 
@@ -39,7 +39,7 @@ Kopi Nusantara Roastery distributes roasted coffee beans and café supplies to t
 2. **Late critical orders.** The warehouse worked first-in, first-out. Same-day orders from café partners waited behind regular retail orders.
 3. **No capacity rule.** With a 150 kg daily limit and no priority ranking, the warehouse had no consistent way to decide what ships today and what moves to backlog.
 
-**Solution.** A batch rule engine that reads the daily POS export, rejects corrupted rows, prices each order against an explicit Decision Table and a shipping-rate matrix, ranks orders by priority score, allocates the 150 kg quota, and exports a dispatch schedule the warehouse can execute directly.
+**Solution.** A batch rule engine reads the daily POS export, rejects corrupted rows, prices each order against a Decision Table and a shipping-rate matrix, ranks orders by priority score, allocates the 150 kg quota and exports a dispatch schedule for the warehouse.
 
 ---
 
@@ -57,7 +57,7 @@ Kopi Nusantara Roastery distributes roasted coffee beans and café supplies to t
 | `export_dispatch_schedule()` | `csv.DictWriter` | Writes `output/final_dispatch_schedule.csv`. |
 | `interactive_order_search()` | Binary search on an `order_id` index | Case-insensitive lookup that shows the applied rule, price breakdown and dispatch status. |
 
-The engine uses the standard library only and runs on a clean Python install.
+The engine uses only the Python standard library.
 
 ---
 
@@ -226,13 +226,11 @@ dispatch_rank,order_id,customer_name,customer_type,weight_kg,zone,is_same_day,ru
 
 ---
 
-## 7. Execution Screenshots
+## 7. Execution Screenshot
 
-<!-- Save screenshots in docs/screenshots/ with the file names below -->
+![Terminal run of the sample batch](docs/terminal_run.png)
 
-| Screenshot | What it shows |
-| :--- | :--- |
-| ![Terminal Execution Output](docs/terminal_run.png) | CLI execution output showing validation, rule evaluation, and dispatch ranking |
+Run on `data/raw_orders_roastery.csv`: 3 corrupted rows skipped, 22 orders ranked, 12 dispatched at 150 / 150 kg.
 
 ---
 
@@ -243,7 +241,7 @@ roastery-promo-engine/
 ├── data/
 │   └── raw_orders_roastery.csv       # 25-row synthetic POS export, incl. 3 corrupted rows
 ├── docs/
-│   └── screenshots/                  # Terminal screenshots for this README
+│   └── terminal_run.png              # Terminal output of the sample batch
 ├── output/
 │   ├── .gitkeep
 │   └── final_dispatch_schedule.csv   # Generated dispatch schedule
@@ -285,7 +283,7 @@ roastery-promo-engine/
 
 ## Author
 
-**M. Badaruddin**  
+**M. Badaruddin**
 Independent portfolio project, built to apply the *Fundamental Algoritma* course by Coding Studio (certificate issued 15 November 2026, [verify](https://member.codingstudio.id/certificate/D6Y2KMRFUR)).
 
-Case study: [Notion](https://app.notion.com/p/42995901f6718072975cf2d266ec4fc2)
+Case study: [Notion](https://salt-pisces-192.notion.site/Case-Study-Translating-SME-Business-Rules-into-an-Algorithmic-Promo-Dispatch-Engine-42995901f6718072975cf2d266ec4fc2)

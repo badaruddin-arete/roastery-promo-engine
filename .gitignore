@@ -12,3 +12,6 @@ output/*.csv
 
 # Working notes, not part of the repository
 docs/infographic_script.md
+
+# Raw design source files
+docs/carousel_*
