@@ -12,7 +12,7 @@
 | **Project type** | Independent portfolio project (self-directed) |
 | **Skills demonstrated** | Business requirement analysis, decision table design, algorithm design in Python (2D array, struct, sorting, searching, file processing) |
 | **Domain** | Digital Business & Operations Management |
-| **Tech stack** | Python standard library (`csv`, `dataclasses`, `typing`), CSV batch I/O, Mermaid.js |
+| **Tech stack** | Python standard library (`csv`, `dataclasses`, `math`, `typing`), CSV batch I/O, `unittest` |
 | **Context** | Simulated business case with a synthetic dataset (*Kopi Nusantara Roastery*) |
 | **Case study** | [Full write-up on Notion](https://salt-pisces-192.notion.site/Case-Study-Translating-SME-Business-Rules-into-an-Algorithmic-Promo-Dispatch-Engine-42995901f6718072975cf2d266ec4fc2) |
 
@@ -51,7 +51,7 @@ Kopi Nusantara Roastery distributes roasted coffee beans and café supplies to t
 | :--- | :--- | :--- |
 | `Order` | `@dataclass` | Holds input fields (`order_id`, `customer_name`, `customer_type`, `weight_kg`, `zone`, `is_same_day`) and computed fields (`rule_id`, `base_price`, `discount_amount`, `shipping_cost`, `final_total`, `priority_score`, `dispatch_status`). |
 | `SHIPPING_MATRIX` | 3×3 list (2D array) | Shipping rate by zone (row) and weight category (column). Rates live in data, not in branching logic. |
-| `load_and_validate_orders()` | `csv` + exception handling | Skips and logs rows with invalid weight, zone, customer type or duplicate IDs, so bad POS data never stops the batch. |
+| `load_and_validate_orders()` | `csv` + exception handling | Skips and logs rows with invalid weight, zone, customer type or duplicate IDs, so bad POS data never stops the batch. Accepts Excel CSV exports with a BOM header. |
 | `evaluate_pricing_rules()` | `if-elif-else` over R1–R6 | Applies discount and shipping subsidy, mutating the `Order` in place. |
 | `calculate_priority_and_quota()` | Explicit merge sort + first-fit allocation | Stable descending sort by priority score, then assigns dispatch status against the 150 kg limit. |
 | `export_dispatch_schedule()` | `csv.DictWriter` | Writes `output/final_dispatch_schedule.csv`. |
@@ -105,28 +105,52 @@ Orders are sorted from highest to lowest score. The engine accumulates `weight_k
 
 ---
 
-## 4. System Flowchart
+## 4. Pipeline Logic
 
-```mermaid
-flowchart TD
-    A([Start]) --> B[/"Read: raw_orders_roastery.csv"/]
-    B --> C["Load 2D Shipping Matrix"]
-    C --> D{"Next Row Exists?"}
-    D -- Yes --> E{"Is Data Valid?<br/>weight > 0 & zone in 0..2"}
-    E -- No --> F["Log Corrupted Row & Skip"]
-    F --> D
-    E -- Yes --> G["Instantiate Order Object"]
-    G --> H["Evaluate Decision Table R1-R6"]
-    H --> I["Calculate Final Total & Priority Score"]
-    I --> D
-    D -- No --> J["Sort Orders Descending by Priority Score"]
-    J --> K["Allocate Daily Warehouse Quota: Max 150 kg"]
-    K --> L[/"Export: final_dispatch_schedule.csv"/]
-    L --> M{"Search Order ID?"}
-    M -- Yes --> N["Execute Search & Display Order Audit"]
-    N --> M
-    M -- No --> O([End])
+```text
+ raw_orders_roastery.csv
+          |
+          v
+ +---------------------+    invalid row     +---------------------------+
+ | 1. Load & validate  |------------------->| Log [WARN] and skip row   |
+ |    each CSV row     |                    | (batch keeps running)     |
+ +---------------------+                    +---------------------------+
+          | valid Order
+          v
+ +---------------------+
+ | 2. Price the order  |  Decision Table R1-R6
+ |                     |  + SHIPPING_MATRIX[zone][weight_category]
+ +---------------------+
+          |
+          v
+ +---------------------+
+ | 3. Priority score   |  same_day x 100 + kafe x 50 + weight_kg
+ +---------------------+
+          |
+          v
+ +---------------------+
+ | 4. Stable merge     |  highest score first, ties keep input order
+ |    sort             |
+ +---------------------+
+          |
+          v
+ +---------------------+    fits remaining kg?   yes -> DISPATCH_TODAY
+ | 5. First-fit quota  |------------------------
+ |    (150 kg / day)   |                         no  -> BACKLOG_TOMORROW
+ +---------------------+                               (scan continues)
+          |
+          v
+ +---------------------+
+ | 6. Export schedule  |  output/final_dispatch_schedule.csv
+ +---------------------+
+          |
+          v
+ +---------------------+
+ | 7. Order audit      |  binary search by order_id (optional prompt)
+ +---------------------+
 ```
+
+Validation rejects a row when `order_id` is empty or duplicated, `customer_type` is not `Kafe` or `Retail`, `weight_kg` is not a finite number above 0, `zone` is outside 0 to 2, or `is_same_day` is not a boolean flag.
 
 ---
 
@@ -158,7 +182,7 @@ Run the test suite:
 python -m unittest discover -s tests -v
 ```
 
-Expected result: `Ran 23 tests ... OK`.
+Expected result: `Ran 23 tests ... OK` (23/23 passing).
 
 If `python` is not recognised, use the Windows launcher: `py src/roastery_rule_engine.py`.
 
@@ -252,6 +276,7 @@ roastery-promo-engine/
 │   ├── __init__.py
 │   └── test_roastery_rule_engine.py  # 23 unit tests: R1–R6, validation, 150 kg quota
 ├── .gitignore
+├── LICENSE                           # MIT License
 ├── requirements.txt                  # Intentionally empty: standard library only
 └── README.md
 ```
@@ -262,7 +287,7 @@ roastery-promo-engine/
 
 - Weight is recorded in whole kilograms. Under this assumption R1 to R6 cover every segment, weight and zone combination with no overlap.
 - Shipping-rate thresholds and promo thresholds are separate. A 20 kg order is charged the Medium rate but already qualifies for the wholesale discount in R1/R2.
-- Valid zones are 0, 1 and 2. Rows with a zone outside that range, weight ≤ 0, an empty customer type or a duplicate `order_id` are logged as corrupted and skipped.
+- Valid zones are 0, 1 and 2. Rows with a zone outside that range, a weight that is ≤ 0 or not a finite number, an empty customer type or a duplicate `order_id` are logged as corrupted and skipped. Order IDs are stored in upper case, so duplicate checks and search ignore letter case.
 - Orders with equal priority scores keep their input order (stable merge sort).
 - A single order heavier than 150 kg cannot fit the daily quota and is set to `BACKLOG_TOMORROW`.
 - First-fit allocation fills the quota greedily by priority. It does not search for the weight combination that maximises dispatched revenue.
@@ -287,3 +312,7 @@ roastery-promo-engine/
 Independent portfolio project, built to apply the *Fundamental Algoritma* course by Coding Studio (certificate issued 15 November 2026, [verify](https://member.codingstudio.id/certificate/D6Y2KMRFUR)).
 
 Case study: [Notion](https://salt-pisces-192.notion.site/Case-Study-Translating-SME-Business-Rules-into-an-Algorithmic-Promo-Dispatch-Engine-42995901f6718072975cf2d266ec4fc2)
+
+## License
+
+Released under the [MIT License](LICENSE). Copyright (c) 2026 M. Badaruddin.

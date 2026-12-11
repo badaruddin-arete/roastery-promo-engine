@@ -4,6 +4,7 @@ Usage: python src/roastery_rule_engine.py [input_csv] [output_csv] [--no-search]
 """
 
 import csv
+import math
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -85,7 +86,7 @@ def _parse_same_day(raw_value: str) -> bool:
 
 def _parse_row(row: Dict[str, str], seen_ids: set) -> Order:
     """Convert one CSV row into an Order or raise ValueError with the reason."""
-    order_id = (row.get("order_id") or "").strip()
+    order_id = (row.get("order_id") or "").strip().upper()
     customer_name = (row.get("customer_name") or "").strip()
     customer_type = (row.get("customer_type") or "").strip()
 
@@ -103,6 +104,8 @@ def _parse_row(row: Dict[str, str], seen_ids: set) -> Order:
         weight_kg = float(row.get("weight_kg") or "")
     except ValueError:
         raise ValueError(f"weight_kg '{row.get('weight_kg')}' is not numeric") from None
+    if not math.isfinite(weight_kg):
+        raise ValueError(f"weight_kg '{row.get('weight_kg')}' is not a finite number")
     if weight_kg <= 0:
         raise ValueError(f"weight_kg {weight_kg:g} must be greater than 0")
 
@@ -134,7 +137,8 @@ def load_and_validate_orders(filepath) -> List[Order]:
     seen_ids: set = set()
     skipped_count = 0
 
-    with open(filepath, newline="", encoding="utf-8") as csv_file:
+    # utf-8-sig strips the BOM that Excel adds to CSV exports.
+    with open(filepath, newline="", encoding="utf-8-sig") as csv_file:
         reader = csv.DictReader(csv_file)
         header = reader.fieldnames or []
         missing_columns = [col for col in REQUIRED_COLUMNS if col not in header]
@@ -255,7 +259,8 @@ def calculate_priority_and_quota(
     for order in orders:
         if order.weight_kg <= remaining_kg:
             order.dispatch_status = STATUS_DISPATCH
-            remaining_kg -= order.weight_kg
+            # Rounding keeps decimal weights (e.g. 149.9 + 0.1) from drifting past the limit.
+            remaining_kg = round(remaining_kg - order.weight_kg, 6)
         else:
             order.dispatch_status = STATUS_BACKLOG
     return orders

@@ -145,20 +145,24 @@ class ValidationTest(unittest.TestCase):
         self.assertEqual(sorted(rule_counts), ["R1", "R2", "R3", "R4", "R5", "R6"])
         self.assertGreaterEqual(min(rule_counts.values()), 3)
 
-    def test_rejects_duplicate_ids_and_bad_flags(self):
+    def test_rejects_bad_rows_and_reads_excel_bom(self):
         content = (
-            "order_id,customer_name,customer_type,weight_kg,zone,is_same_day\n"
+            "\ufefforder_id,customer_name,customer_type,weight_kg,zone,is_same_day\n"
             "A-1,Kopi A,Kafe,10,0,1\n"
-            "A-1,Kopi B,Kafe,10,0,1\n"
+            "a-1,Kopi B,Kafe,10,0,1\n"
             "A-2,Kopi C,Kafe,abc,0,1\n"
             "A-3,Kopi D,Kafe,10,0,maybe\n"
+            "A-4,Kopi E,Kafe,nan,0,1\n"
+            "A-5,Kopi F,Kafe,inf,0,1\n"
         )
         with tempfile.TemporaryDirectory() as tmp_dir:
             path = Path(tmp_dir) / "orders.csv"
-            path.write_text(content, encoding="utf-8")
+            path.write_bytes(content.encode("utf-8"))
             orders, log = self.load_quietly(path)
         self.assertEqual([o.order_id for o in orders], ["A-1"])
-        self.assertEqual(log.count("[WARN]"), 3)
+        self.assertEqual(log.count("[WARN]"), 5)
+        self.assertIn("duplicate order_id", log)
+        self.assertEqual(log.count("not a finite number"), 2)
 
     def test_missing_column_raises(self):
         with tempfile.TemporaryDirectory() as tmp_dir:
@@ -201,6 +205,12 @@ class PriorityAndQuotaTest(unittest.TestCase):
         orders = [make_order("A", weight_kg=100), make_order("B", weight_kg=50, input_sequence=1)]
         engine.calculate_priority_and_quota(orders, daily_limit_kg=150)
         self.assertTrue(all(o.dispatch_status == engine.STATUS_DISPATCH for o in orders))
+        decimal_orders = [
+            make_order("C", weight_kg=149.9, is_same_day=True),
+            make_order("D", "Retail", 0.1, input_sequence=1),
+        ]
+        engine.calculate_priority_and_quota(decimal_orders, daily_limit_kg=150)
+        self.assertTrue(all(o.dispatch_status == engine.STATUS_DISPATCH for o in decimal_orders))
 
     def test_full_dataset_quota(self):
         with redirect_stdout(io.StringIO()):
